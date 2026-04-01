@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For Someone Special 💖</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(circle, #020111, #000);
+    font-family: 'Poppins', sans-serif;
+}
+
+canvas {
+    display: block;
+}
+
+#text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    color: white;
+    font-size: 28px;
+    text-align: center;
+    opacity: 0;
+    text-shadow: 0 0 10px #fff, 0 0 25px #ff69b4;
+    padding: 20px;
+}
+
+.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition: all 2s ease;
+}
+
+.cursor {
+    display: inline-block;
+    width: 2px;
+    background: white;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0%, 50%, 100% {opacity:1;}
+    25%, 75% {opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div id="text">
+    <span id="typing"></span><span class="cursor"></span>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let rockets = [];
+let particles = [];
+let running = true;
+
+// 🚀 Rocket naik dulu
+class Rocket {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height;
+        this.targetY = Math.random() * canvas.height / 2;
+        this.speed = 5;
+        this.color = randomColor();
+    }
+
+    update() {
+        this.y -= this.speed;
+        if (this.y <= this.targetY) {
+            explode(this.x, this.y, this.color);
+            return false;
+        }
+        return true;
+    }
+
+    draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, 2, 10);
+    }
+}
+
+// 💥 Particle biasa
+function explode(x, y, color) {
+    for (let i = 0; i < 60; i++) {
+        particles.push({
+            x, y,
+            angle: Math.random() * Math.PI * 2,
+            speed: Math.random() * 5 + 2,
+            alpha: 1,
+            color
+        });
+    }
+}
+
+// ❤️ Heart firework
+function heartExplosion(x, y) {
+    for (let i = 0; i < 100; i++) {
+        let t = Math.PI * 2 * (i / 100);
+        let hx = 16 * Math.pow(Math.sin(t), 3);
+        let hy = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+        
+        particles.push({
+            x: x,
+            y: y,
+            angle: 0,
+            speed: 1,
+            vx: hx,
+            vy: hy,
+            alpha: 1,
+            color: "#ff4d6d"
+        });
+    }
+}
+
+function randomColor() {
+    const colors = ["#ff4d4d","#ffd700","#00e6e6","#ff66ff","#66ff66"];
+    return colors[Math.floor(Math.random()*colors.length)];
+}
+
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    rockets = rockets.filter(r => r.update());
+    rockets.forEach(r => r.draw());
+
+    particles.forEach((p,i) => {
+        if(p.vx){
+            p.x += p.vx * 0.1;
+            p.y += p.vy * 0.1;
+        } else {
+            p.x += Math.cos(p.angle)*p.speed;
+            p.y += Math.sin(p.angle)*p.speed;
+        }
+        p.alpha -= 0.01;
+
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,2,0,Math.PI*2);
+        ctx.fill();
+
+        if(p.alpha <= 0) particles.splice(i,1);
+    });
+
+    ctx.globalAlpha = 1;
+
+    if(running) requestAnimationFrame(animate);
+}
+
+// spawn rocket
+let interval = setInterval(()=>{
+    rockets.push(new Rocket());
+},500);
+
+// 🔥 Stop & show ending
+setTimeout(()=>{
+    clearInterval(interval);
+    setTimeout(()=>{
+        heartExplosion(canvas.width/2, canvas.height/3);
+    },500);
+
+    setTimeout(()=>{
+        running = false;
+        document.getElementById("text").classList.add("show");
+        typeText();
+    },2000);
+
+},8000);
+
+// ✍️ Typing effect
+const message = "aku akan selalu disisi kamu...\n\njangan takut yaa 🌙\n\nsemangatttt ada bunny disini 🐰💛";
+let i = 0;
+
+function typeText() {
+    if(i < message.length){
+        document.getElementById("typing").innerHTML += message[i] === "\n" ? "<br>" : message[i];
+        i++;
+        setTimeout(typeText, 50);
+    }
+}
+
+animate();
+
+// klik buat tambahan firework
+window.addEventListener("click", (e)=>{
+    explode(e.clientX, e.clientY, randomColor());
+});
+
+// resize
+window.addEventListener("resize", ()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
